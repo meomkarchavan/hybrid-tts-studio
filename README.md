@@ -113,9 +113,13 @@ run.bat --list-voices
 
 ---
 
-## Single-Line Fixes & Resume (Per-Line Chunk Cache)
+## Single-Line Fixes, Pronunciation & Resume (Per-Line Chunk Cache)
 Every cloned line is cached in `<output_dir>\.tts_cache\<output_stem>\` keyed by SHA-256 of `(text, instruct, voice)`.
-- **Fix a word or line:** Edit that block/line in your script and re-run the same `run.bat` command. Unchanged lines load from disk in `0s`; only the edited line is sent to Colab, and `narration.wav` + `lines.json` are re-stitched with updated timestamps.
+- **Fix a word, line, or pronunciation:**
+  1. Edit only that line/block in your script file (for pronunciation fixes: space out acronyms like `V C T`, spell years/numbers like `twenty twenty-seven`, or write names phonetically like `Kenzera` / `Rite to Ace`).
+  2. Re-run the exact same `run.bat` command with the same `--output` and `--lines-json`.
+  3. Unchanged lines load from disk in `0s`; only the edited line is sent to Colab (~15–30s), and `narration.wav` + `lines.json` are re-stitched with updated timestamps.
+- **Re-roll the same line without changing words:** Tweak `INSTRUCT:` / `[emotion]` slightly (or add/remove a comma), or delete that line's `<hash>.wav` from `.tts_cache\<output_stem>\` and re-run.
 - **Resume after disconnect:** Re-running automatically skips all already-cached lines.
 - **Override/disable:** Use `--cache-dir <path>` or `--no-cache`.
 
