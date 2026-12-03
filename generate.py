@@ -558,6 +558,9 @@ def main():
     parser.add_argument("--server-url", help="Override Colab server URL (or set HYBRID_TTS_URL / .colab_url)")
     parser.add_argument("--cache-dir", help="Per-line chunk cache directory (default: <output_dir>/.tts_cache/<output_stem>)")
     parser.add_argument("--no-cache", action="store_true", help="Disable per-line chunk caching")
+    parser.add_argument("--clean", action="store_true", help="Run post-process audio cleanup (saves <output>_clean.wav)")
+    parser.add_argument("--clean-preset", choices=["natural", "tight", "broadcast"], default="natural", help="Post-process preset (default: natural)")
+    parser.add_argument("--preserve-length", action="store_true", help="Gate noise/breaths without changing timestamps when --clean is set")
     parser.add_argument("--list-voices", action="store_true", help="List available voices and exit")
 
     args = parser.parse_args()
@@ -626,6 +629,15 @@ def main():
             default_instruct=args.emotion,
             lines_json_path=lines_json_out,
             cache_dir=cache_dir,
+        )
+
+    if args.clean:
+        from clean_audio import clean_file
+        clean_file(
+            input_wav=output_path,
+            lines_json_in=lines_json_out,
+            preset=args.clean_preset,
+            preserve_length=args.preserve_length,
         )
 
 

@@ -52,3 +52,12 @@ Every cloned line is cached in `<output_dir>\.tts_cache\<output_stem>\` by conte
 * Edit a line or `pause after` in your script and re-run the same command: unchanged lines load in `0s`, only the edited block hits Colab, and `lines.json` timestamps update automatically.
 * If Colab disconnects mid-run, re-running resumes from the first uncached line.
 * Pass `--no-cache` to bypass the cache or `--cache-dir <path>` to customize it.
+
+---
+
+## 4. Optional Post-Processing Audio Cleaner
+To remove background room hiss, boost vocal clarity, normalize to `-16 LUFS`, and trim long pauses (while remapping `lines.json` timestamps):
+```cmd
+D:\code\shorts\hybrid_tts\clean.bat "narration.wav" --lines-json "lines.json" --preset natural
+```
+*(Presets: `natural`, `tight`, `broadcast`; add `--preserve-length` to gate noise without changing timestamps, or pass `--clean` directly to `run.bat`.)*

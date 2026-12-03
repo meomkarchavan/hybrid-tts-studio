@@ -19,6 +19,8 @@ hybrid_tts/
 ├── colab_server.py            # FastAPI Qwen3-TTS CUDA server for Google Colab
 ├── colab_tts.ipynb            # Ready-to-run Google Colab T4 GPU notebook (localtunnel)
 ├── run.bat                    # Windows runner (uses D:\code\shorts\dml_env\Scripts\python.exe)
+├── clean_audio.py             # Optional post-process cleaner (DSP denoise, clarity EQ, pause trim)
+├── clean.bat                  # Standalone audio cleaner wrapper
 ├── set_colab_url.bat          # Saves the Colab tunnel URL to .colab_url
 ├── install_skills.bat         # Installs all 3 skills into %USERPROFILE%\.gemini\config\skills\
 ├── requirements-local.txt     # Local Python dependencies (numpy, soundfile, kokoro-onnx)
@@ -122,6 +124,26 @@ Every cloned line is cached in `<output_dir>\.tts_cache\<output_stem>\` keyed by
 - **Re-roll the same line without changing words:** Tweak `INSTRUCT:` / `[emotion]` slightly (or add/remove a comma), or delete that line's `<hash>.wav` from `.tts_cache\<output_stem>\` and re-run.
 - **Resume after disconnect:** Re-running automatically skips all already-cached lines.
 - **Override/disable:** Use `--cache-dir <path>` or `--no-cache`.
+
+---
+
+## Optional Post-Processing Audio Cleaner (`clean.bat` / `--clean`)
+Keep your raw TTS output untouched by default, and run post-processing only when you want extra noise removal, vocal clarity, `-16 LUFS` loudness, and pause/breath cleanup:
+
+- **Standalone (on any existing WAV + `lines.json`):**
+  ```cmd
+  clean.bat "narration.wav" --lines-json "lines.json" --preset natural
+  ```
+  Saves `narration_clean.wav` and `lines_clean.json` with remapped timestamps (non-destructive; pass `--in-place` to overwrite).
+- **Directly after generation:**
+  ```cmd
+  run.bat --file "script.txt" --output "narration.wav" --lines-json "lines.json" --clean
+  ```
+- **Presets & Options:**
+  - `--preset natural` (default): `ffmpeg` highpass (80 Hz) + `afftdn` denoise + declick + clarity EQ + `-16 LUFS` `loudnorm` + caps pauses `> 0.65s` + softens noise/breaths in silences.
+  - `--preset tight`: tighter pauses (`0.35s` max, trims short pauses) for Shorts/Reels.
+  - `--preset broadcast`: stronger denoise (`-20`) and presence EQ.
+  - `--preserve-length`: noise-gates breaths/silences without changing audio length or `lines.json` timestamps.
 
 ---
 
