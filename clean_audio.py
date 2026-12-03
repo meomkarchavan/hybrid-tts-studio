@@ -16,9 +16,8 @@ import soundfile as sf
 
 PRESETS = {
     "natural": {
-        "denoise_nf": -22,
-        "anlmdn_s": 0.002,
-        "eq_presence_db": 2.5,
+        "denoise_mode": "none",
+        "eq_presence_db": 1.5,
         "max_pause": 0.65,
         "short_pause_min": None,
         "short_pause_target": None,
@@ -26,9 +25,8 @@ PRESETS = {
         "gate_attenuation": 0.10,
     },
     "tight": {
-        "denoise_nf": -22,
-        "anlmdn_s": 0.002,
-        "eq_presence_db": 3.0,
+        "denoise_mode": "none",
+        "eq_presence_db": 2.0,
         "max_pause": 0.35,
         "short_pause_min": 0.20,
         "short_pause_target": 0.12,
@@ -36,9 +34,8 @@ PRESETS = {
         "gate_attenuation": 0.08,
     },
     "broadcast": {
-        "denoise_nf": -20,
-        "anlmdn_s": 0.004,
-        "eq_presence_db": 3.2,
+        "denoise_mode": "light",
+        "eq_presence_db": 2.5,
         "max_pause": 0.55,
         "short_pause_min": None,
         "short_pause_target": None,
@@ -51,23 +48,22 @@ PRESETS = {
 def run_ffmpeg_dsp(
     input_wav: Path,
     output_wav: Path,
-    denoise_nf: int = -22,
-    anlmdn_s: float = 0.002,
-    eq_presence_db: float = 2.5,
+    denoise_mode: str = "none",
+    eq_presence_db: float = 1.5,
     sample_rate: int = 24000,
 ) -> None:
-    """Run studio DSP chain via ffmpeg: hum cut, NLM+FFT denoise, declick, EQ, comp, -16 LUFS."""
-    af_chain = ",".join([
-        "highpass=f=100",
-        "equalizer=f=150:t=q:w=6:g=-4",
-        f"anlmdn=s={anlmdn_s}:p=0.002:r=0.006:m=15",
-        f"afftdn=nf={denoise_nf}:tn=1",
-        "adeclick",
-        "equalizer=f=220:t=q:w=1.0:g=-1.5",
+    """Run transparent studio DSP via ffmpeg without introducing metallic buzz on speech."""
+    filters = ["highpass=f=80"]
+    if denoise_mode == "light":
+        filters.append("afftdn=nf=-35:tn=1")
+    elif denoise_mode == "strong":
+        filters.extend(["anlmdn=s=0.002:p=0.002:r=0.006:m=15", "afftdn=nf=-25:tn=1"])
+
+    filters.extend([
         f"equalizer=f=3500:t=q:w=1.2:g={eq_presence_db}",
-        "acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120",
         "loudnorm=I=-16:TP=-1.5:LRA=11",
     ])
+    af_chain = ",".join(filters)
     cmd = [
         "ffmpeg", "-v", "error", "-y",
         "-i", str(input_wav),
@@ -208,8 +204,7 @@ def clean_file(
         run_ffmpeg_dsp(
             input_wav=input_wav,
             output_wav=dsp_wav,
-            denoise_nf=cfg["denoise_nf"],
-            anlmdn_s=cfg["anlmdn_s"],
+            denoise_mode=cfg["denoise_mode"],
             eq_presence_db=cfg["eq_presence_db"],
         )
         audio, sr = sf.read(str(dsp_wav), dtype="float32")
