@@ -1,4 +1,4 @@
-# Hybrid TTS Studio (`Kokoro-82M` Local CPU + `Qwen3-TTS` Colab CUDA)
+# hybrid-tts-studio (`Kokoro-82M` Local CPU + `Qwen3-TTS` Colab CUDA)
 
 A standalone, self-contained voiceover & script-to-audio studio repo with bundled Antigravity/AI skills:
 
@@ -42,7 +42,7 @@ A standalone, self-contained voiceover & script-to-audio studio repo with bundle
 
 ## AI Agent Auto-Setup (Copy-Paste Prompt or Agent Runbook)
 
-If you ask an AI coding agent (Antigravity, Claude Code, Cursor, etc.) to *"Set up this `hybrid_tts` repo for me"*, it should follow these exact steps:
+If you ask an AI coding agent (Antigravity, Claude Code, Cursor, etc.) to *"Set up this `hybrid-tts-studio` repo for me"*, it should follow these exact steps:
 
 1. **Check Prerequisites:**
    - Verify `ffmpeg` is on `PATH` (`ffmpeg -version`). If missing on Windows, install via `winget install Gyan.FFmpeg`.
@@ -66,7 +66,7 @@ If you ask an AI coding agent (Antigravity, Claude Code, Cursor, etc.) to *"Set 
 ## Directory Structure
 
 ```text
-hybrid_tts/
+hybrid-tts-studio/
 ├── generate.py                # Hybrid CLI (Local Kokoro CPU + Remote Colab CUDA + chunk cache)
 ├── colab_server.py            # FastAPI Qwen3-TTS CUDA server for Google Colab
 ├── colab_tts.ipynb            # Ready-to-run Google Colab T4 GPU notebook (localtunnel)
