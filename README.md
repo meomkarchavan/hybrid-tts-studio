@@ -39,13 +39,18 @@ Run once to install `youtube-scriptwriting`, `script-to-qwen-tts`, and `hybrid-t
 install_skills.bat
 ```
 
-### How to Use the 3-Skill Workflow
-1. **Step 1 — Write the Script (`youtube-scriptwriting`):**
-   Use the `youtube-scriptwriting` skill to turn your raw topic/notes into a retention-optimized YouTube script (and optionally add basic `[emotion]` tags per paragraph).
-2. **Step 2 — Convert to TTS Blocks (`script-to-qwen-tts`):**
-   Pass that script to the `script-to-qwen-tts` skill to normalize numbers/acronyms and export structured `=== s001 | pause after: 800 ms ===` blocks with `EMOTION:`, `INSTRUCT:`, and per-block pause timings.
-3. **Step 3 — Generate Voiceover (`hybrid-tts`):**
-   Save the exported blocks to a `.txt` file (e.g. `script_blocks.txt`) and run `run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"` (or ask Antigravity using the `hybrid-tts` skill).
+### How to Use the Skills Workflow
+You have **two ways** to go from idea to audio:
+
+- **Path A — Direct (Recommended for ready-to-read scripts):**  
+  `youtube-scriptwriting` → `hybrid-tts`
+  1. Use `youtube-scriptwriting` to turn your raw topic/notes into a script (with optional `[emotion]` tags per paragraph).
+  2. Feed that `.txt` file **directly** into `hybrid-tts` (`run.bat --file "script.txt" --output "narration.wav"`). Paragraph-flow mode (`--split paragraph`) handles natural pacing automatically.
+
+- **Path B — Fine-Grained Block Control (Optional):**  
+  `youtube-scriptwriting` → `script-to-qwen-tts` → `hybrid-tts`
+  1. Run your script through `script-to-qwen-tts` if you want normalized numbers/acronyms and editable `=== s001 | pause after: 800 ms ===` blocks with `EMOTION:` and `INSTRUCT:` lines.
+  2. Review/edit the blocks as needed, then run `run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"`.
 
 ### 2. Start the Colab GPU Server (for Cloned Voice)
 1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
