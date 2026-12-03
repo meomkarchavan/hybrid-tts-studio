@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Audio & generated outputs
+*.wav
+*.m4a
+*.mp3
+*.cached.wav
+lines.json
+*_lines.json
+
+# Runtime state & caches
+.colab_url
+.tts_cache/
+
+# Model weights (large binaries)
+kokoro/*.onnx
+kokoro/*.bin

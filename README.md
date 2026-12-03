@@ -1,0 +1,101 @@
+# Hybrid TTS Studio (`Kokoro-82M` Local CPU + `Qwen3-TTS` Colab CUDA)
+
+A standalone, self-contained voiceover & script-to-audio studio repo with bundled Antigravity/AI skills:
+
+- **Cloned Voice (`--engine clone` / `--voice my_voice`):** Runs **Qwen3-TTS-12Hz-1.7B-Base** on a free **Google Colab T4/L4/A100 CUDA GPU** (`float16` on T4, `bfloat16` on Ampere+), with per-line disk caching and automatic local stitching.
+- **Built-in Studio Voices (`--engine kokoro` / `--voice am_michael`, `af_heart`, etc.):** Runs **Kokoro-82M ONNX** locally on **Windows CPU** in ~1–3 seconds (no Colab needed).
+- **Bundled Skills Pack (`skills/`):**
+  1. [`youtube-scriptwriting`](skills/youtube-scriptwriting/SKILL.md) — Turn raw ideas into retention-optimized YouTube scripts.
+  2. [`script-to-qwen-tts`](skills/script-to-qwen-tts/SKILL.md) — Convert YouTube scripts into normalized, paced `=== s001 | pause after: 800 ms ===` blocks with `EMOTION:` and `INSTRUCT:` tags.
+  3. [`hybrid-tts`](skills/hybrid-tts/SKILL.md) — Synthesize those blocks (or standard `.txt` / `script.json` files) into studio-normalized 24 kHz WAV + `lines.json`.
+
+---
+
+## Directory Structure
+
+```text
+hybrid_tts/
+├── generate.py                # Hybrid CLI (Local Kokoro CPU + Remote Colab CUDA + chunk cache)
+├── colab_server.py            # FastAPI Qwen3-TTS CUDA server for Google Colab
+├── colab_tts.ipynb            # Ready-to-run Google Colab T4 GPU notebook (localtunnel)
+├── run.bat                    # Windows runner (uses D:\code\shorts\dml_env\Scripts\python.exe)
+├── set_colab_url.bat          # Saves the Colab tunnel URL to .colab_url
+├── install_skills.bat         # Installs all 3 skills into %USERPROFILE%\.gemini\config\skills\
+├── requirements-local.txt     # Local Python dependencies (numpy, soundfile, kokoro-onnx)
+├── requirements-colab.txt     # Colab Python dependencies (qwen-tts, fastapi, uvicorn, ...)
+└── skills/
+    ├── youtube-scriptwriting/ # Scriptwriting workflow skill
+    ├── script-to-qwen-tts/    # Script normalization & block export skill + helper scripts
+    └── hybrid-tts/            # Voice synthesis skill for Antigravity
+```
+
+---
+
+## Quick Start
+
+### 1. Install the Skills Pack (Antigravity)
+Run once to install `youtube-scriptwriting`, `script-to-qwen-tts`, and `hybrid-tts` into `%USERPROFILE%\.gemini\config\skills\`:
+```cmd
+install_skills.bat
+```
+
+### 2. Start the Colab GPU Server (for Cloned Voice)
+1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
+2. Run the install cell, then upload `colab_server.py` and your reference `voice_sample.m4a`.
+3. Run the server + tunnel cell and copy the printed `https://....loca.lt` URL.
+4. Save the URL once on Windows:
+   ```cmd
+   set_colab_url.bat https://<your-tunnel>.loca.lt
+   ```
+
+*(Note: `colab_server.py` uses `torch.float16` on T4 for ~2.4x–2.7x real-time speed and `bfloat16` on L4/A100.)*
+
+### 3. Generate Audio
+
+#### Structured Block Format (`script-to-qwen-tts` output)
+`generate.py` auto-detects `=== s001 | pause after: 800 ms ===` blocks:
+```cmd
+run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"
+```
+
+#### Standard `.txt` Script (Natural Paragraph Flow)
+```cmd
+run.bat --file "script.txt" --output "narration.wav" --lines-json "lines.json"
+```
+- Keeps multi-sentence paragraphs together (`--split paragraph` default, up to 350 chars) for natural prosody.
+- Supports `[emotion]` tags at paragraph start and standalone `[pause 0.8]` or `[beat]` (`0.6s`) lines.
+
+#### Built-in Voices (Local CPU — No Colab Needed)
+```cmd
+run.bat --engine kokoro --voice am_michael --file "script.txt" --output "narration.wav"
+run.bat --list-voices
+```
+
+---
+
+## Single-Line Fixes & Resume (Per-Line Chunk Cache)
+Every cloned line is cached in `<output_dir>\.tts_cache\<output_stem>\` keyed by SHA-256 of `(text, instruct, voice)`.
+- **Fix a word or line:** Edit that block/line in your script and re-run the same `run.bat` command. Unchanged lines load from disk in `0s`; only the edited line is sent to Colab, and `narration.wav` + `lines.json` are re-stitched with updated timestamps.
+- **Resume after disconnect:** Re-running automatically skips all already-cached lines.
+- **Override/disable:** Use `--cache-dir <path>` or `--no-cache`.
+
+---
+
+## CLI Options
+
+| Option | Description | Default |
+|---|---|---|
+| `--text "..."` | Direct text string to speak | None |
+| `--file "path.txt"` | Read `.txt` or `=== s001 ===` block script | None |
+| `--script "script.json"` | Read `script.json` (`lines`, optional `voice`) | None |
+| `--output "out.wav"` | Output WAV path | `output.wav` |
+| `--lines-json "lines.json"` | Save sentence/block timestamps JSON | Auto for `--script` |
+| `--engine clone\|kokoro` | Force engine (auto-detected from `--voice`) | `clone` |
+| `--voice <id>` | `my_voice` (Colab) or `am_michael`, `af_heart`, etc. | `my_voice` |
+| `--split paragraph\|sentence\|none` | Chunking mode for `--text` / `--file` | `paragraph` |
+| `--gap 0.12` | Intra-paragraph pause (seconds) | `0.12` |
+| `--para-gap 0.45` | Inter-paragraph pause (seconds) | `0.45` |
+| `--speed 1.0` | Speed multiplier (Kokoro only) | `1.0` |
+| `--server-url <url>` | Override Colab URL (`HYBRID_TTS_URL` / `.colab_url`) | `.colab_url` |
+| `--cache-dir <dir>` | Custom per-line chunk cache directory | `<out>/.tts_cache/<stem>` |
+| `--no-cache` | Disable per-line chunk caching | `False` |

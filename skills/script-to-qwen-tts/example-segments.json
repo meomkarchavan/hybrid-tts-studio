@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "mode": "custom",
+    "speaker": "Ryan",
+    "language": "English",
+    "base_instruct": "Energetic young gaming creator, clear and conversational.",
+    "default_pause_ms": 350,
+    "seed": 1234,
+    "gen": {"temperature": 0.85, "top_p": 0.95}
+  },
+  "segments": [
+    {"id": "s001", "text": "Okay, so I just found the hardest boss in the entire game.",
+     "tts_text": "Okay, so I just found the hardest boss in the entire game.",
+     "emotion": "hook", "intensity": 3,
+     "instruct": "Confident and intriguing, slightly lowered voice, deliberate pace.",
+     "pause_after_ms": 700},
+    {"id": "s002", "text": "And I beat it with zero hits. Zero!",
+     "tts_text": "And I beat it with zero hits... Zero!",
+     "emotion": "hype", "intensity": 4,
+     "instruct": "Very excited, fast and punchy, rising energy.",
+     "pause_after_ms": 450},
+    {"id": "s003", "text": "Well, okay, not literally zero, but you get the idea, I was close to losing my mind at the end of that fight.",
+     "tts_text": "Well, okay, not literally zero, but you get the idea. I was so close to losing my mind at the end of that fight.",
+     "emotion": "ironic", "intensity": 2,
+     "instruct": "Dry and playful, slightly slower, self-aware.",
+     "pause_after_ms": 400},
+    {"id": "s004", "text": "Here's the thing nobody tells you about phase two.",
+     "tts_text": "Here's the thing nobody tells you about phase two.",
+     "emotion": "tension", "intensity": 3,
+     "instruct": "Hushed and tense, quiet and slow, building dread.",
+     "pause_after_ms": 900},
+    {"id": "s005", "text": "It heals when you dodge. Every. Single. Time.",
+     "tts_text": "It heals when you dodge. Every. Single. Time.",
+     "emotion": "frustration", "intensity": 4,
+     "instruct": "Frustrated and exasperated, clipped words, a little louder.",
+     "pause_after_ms": 500},
+    {"id": "s006", "text": "So stay with me, because by the end of this video you'll beat it too.",
+     "tts_text": "So stay with me, because by the end of this video, you'll beat it too.",
+     "emotion": "warm", "intensity": 2,
+     "instruct": "Warm and genuine, relaxed pace, smiling tone.",
+     "pause_after_ms": 300}
+  ]
+}
