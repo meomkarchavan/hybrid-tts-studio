@@ -140,9 +140,10 @@ Keep your raw TTS output untouched by default, and run post-processing only when
   run.bat --file "script.txt" --output "narration.wav" --lines-json "lines.json" --clean
   ```
 - **Presets & Options:**
-  - `--preset natural` (default): `ffmpeg` highpass (80 Hz) + `afftdn` denoise + declick + clarity EQ + `-16 LUFS` `loudnorm` + caps pauses `> 0.65s` + softens noise/breaths in silences.
+  - `--denoise ai`: runs **DeepFilterNet3** neural speech enhancement (removes room hiss/buzz cleanly without metallic DSP artifacts).
+  - `--preset natural` (default): `ffmpeg` highpass (80 Hz) + subtle presence EQ + `-16 LUFS` `loudnorm` + caps pauses `> 0.65s` + softens noise/breaths in silences.
   - `--preset tight`: tighter pauses (`0.35s` max, trims short pauses) for Shorts/Reels.
-  - `--preset broadcast`: stronger denoise (`-20`) and presence EQ.
+  - `--preset broadcast`: light `afftdn` + presence EQ (`+2.5 dB`).
   - `--preserve-length`: noise-gates breaths/silences without changing audio length or `lines.json` timestamps.
 
 ---

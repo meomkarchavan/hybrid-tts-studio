@@ -45,6 +45,34 @@ PRESETS = {
 }
 
 
+def run_deepfilternet(input_wav: Path, output_wav: Path) -> None:
+    """Enhance speech and remove background noise/buzz using DeepFilterNet3 (48kHz neural)."""
+    import torch
+    import torchaudio
+    from df.enhance import enhance, init_df
+
+    print("[CLEAN] Running DeepFilterNet3 neural speech enhancement...", flush=True)
+    model, df_state, _ = init_df()
+    target_sr = df_state.sr()
+
+    audio_np, sr = sf.read(str(input_wav), dtype="float32")
+    if audio_np.ndim == 1:
+        audio_t = torch.from_numpy(audio_np).unsqueeze(0)
+    else:
+        audio_t = torch.from_numpy(audio_np.mean(axis=1)).unsqueeze(0)
+
+    if sr != target_sr:
+        audio_t = torchaudio.functional.resample(audio_t, sr, target_sr)
+
+    with torch.no_grad():
+        enhanced = enhance(model, df_state, audio_t)
+
+    if sr != target_sr:
+        enhanced = torchaudio.functional.resample(enhanced, target_sr, sr)
+
+    sf.write(str(output_wav), enhanced.squeeze(0).cpu().numpy(), sr)
+
+
 def run_ffmpeg_dsp(
     input_wav: Path,
     output_wav: Path,
@@ -185,12 +213,14 @@ def clean_file(
     preset: str = "natural",
     preserve_length: bool = False,
     max_pause: float | None = None,
+    denoise: str | None = None,
     in_place: bool = False,
 ) -> tuple[Path, Path | None]:
     """Clean a WAV file (and optionally remap lines.json timestamps)."""
     cfg = PRESETS[preset].copy()
     if max_pause is not None:
         cfg["max_pause"] = max_pause
+    denoise_mode = denoise if denoise is not None else cfg["denoise_mode"]
 
     if in_place:
         target_wav = input_wav
@@ -200,11 +230,20 @@ def clean_file(
         target_wav = input_wav.with_name(f"{input_wav.stem}_clean{input_wav.suffix}")
 
     with tempfile.TemporaryDirectory() as tmpdir:
+        src_for_dsp = input_wav
+        if denoise_mode == "ai":
+            ai_wav = Path(tmpdir) / "ai_enhanced.wav"
+            run_deepfilternet(input_wav, ai_wav)
+            src_for_dsp = ai_wav
+            ffmpeg_denoise = "none"
+        else:
+            ffmpeg_denoise = denoise_mode
+
         dsp_wav = Path(tmpdir) / "dsp.wav"
         run_ffmpeg_dsp(
-            input_wav=input_wav,
+            input_wav=src_for_dsp,
             output_wav=dsp_wav,
-            denoise_mode=cfg["denoise_mode"],
+            denoise_mode=ffmpeg_denoise,
             eq_presence_db=cfg["eq_presence_db"],
         )
         audio, sr = sf.read(str(dsp_wav), dtype="float32")
@@ -260,6 +299,7 @@ def main():
     parser.add_argument("--lines-json", help="Optional lines.json to remap timestamps")
     parser.add_argument("--lines-json-out", help="Output path for remapped lines.json")
     parser.add_argument("--preset", choices=list(PRESETS.keys()), default="natural", help="Cleanup preset (default: natural)")
+    parser.add_argument("--denoise", choices=["none", "light", "ai"], help="Override denoise mode ('ai' = DeepFilterNet3 neural)")
     parser.add_argument("--max-pause", type=float, help="Override max pause duration in seconds")
     parser.add_argument("--preserve-length", action="store_true", help="Gate noise/breaths without changing timing")
     parser.add_argument("--in-place", action="store_true", help="Overwrite input WAV (and lines.json) in-place")
@@ -277,6 +317,7 @@ def main():
         preset=args.preset,
         preserve_length=args.preserve_length,
         max_pause=args.max_pause,
+        denoise=args.denoise,
         in_place=args.in_place,
     )
 

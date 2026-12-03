@@ -58,6 +58,6 @@ Every cloned line is cached in `<output_dir>\.tts_cache\<output_stem>\` by conte
 ## 4. Optional Post-Processing Audio Cleaner
 To remove background room hiss, boost vocal clarity, normalize to `-16 LUFS`, and trim long pauses (while remapping `lines.json` timestamps):
 ```cmd
-D:\code\shorts\hybrid_tts\clean.bat "narration.wav" --lines-json "lines.json" --preset natural
+D:\code\shorts\hybrid_tts\clean.bat "narration.wav" --lines-json "lines.json" --preset natural --denoise ai
 ```
-*(Presets: `natural`, `tight`, `broadcast`; add `--preserve-length` to gate noise without changing timestamps, or pass `--clean` directly to `run.bat`.)*
+*(Add `--denoise ai` for DeepFilterNet3 neural speech enhancement, `--preserve-length` to keep timestamps unchanged, or pass `--clean --denoise ai` directly to `run.bat`.)*
