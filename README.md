@@ -11,6 +11,58 @@ A standalone, self-contained voiceover & script-to-audio studio repo with bundle
 
 ---
 
+## Quick Get Started (Human Setup)
+
+### 1. Local Setup (One-Time)
+1. **Python & Packages:** Ensure Python 3.10+ (or `uv`) and `ffmpeg` are installed, then install local dependencies into `D:\code\shorts\dml_env` (or your own `.venv` and update `PY_BIN` in `run.bat` / `clean.bat`):
+   ```cmd
+   uv pip install --python D:\code\shorts\dml_env\Scripts\python.exe -r requirements-local.txt
+   ```
+2. **Kokoro Models (for local CPU voices):** Place `kokoro-v1.0.onnx` and `voices-v1.0.bin` in `kokoro/` (or `../standalone_tts/kokoro/` or `%USERPROFILE%\.faceless-shorts\kokoro\`).
+3. **Install Antigravity Skills:**
+   ```cmd
+   install_skills.bat
+   ```
+4. **Test Local CPU Voice (no Colab needed):**
+   ```cmd
+   run.bat --engine kokoro --voice am_michael --text "Hello world, hybrid TTS is ready." --output "test.wav"
+   ```
+
+### 2. Cloned Voice Setup (Google Colab T4 GPU)
+1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
+2. Run the install cell, then upload `colab_server.py` and your `voice_sample.m4a`.
+3. Run the server + tunnel cell and copy the printed `https://....loca.lt` URL.
+4. Save the URL locally and generate:
+   ```cmd
+   set_colab_url.bat https://<your-tunnel>.loca.lt
+   run.bat --text "[thoughtful] Testing my cloned voice." --output "clone_test.wav"
+   ```
+
+---
+
+## AI Agent Auto-Setup (Copy-Paste Prompt or Agent Runbook)
+
+If you ask an AI coding agent (Antigravity, Claude Code, Cursor, etc.) to *"Set up this `hybrid_tts` repo for me"*, it should follow these exact steps:
+
+1. **Check Prerequisites:**
+   - Verify `ffmpeg` is on `PATH` (`ffmpeg -version`). If missing on Windows, install via `winget install Gyan.FFmpeg`.
+   - Check if `D:\code\shorts\dml_env\Scripts\python.exe` exists; if not, create a Python 3.11 venv (`uv venv .venv --python 3.11`) and update `PY_BIN` in `run.bat` and `clean.bat` to point to it.
+2. **Install Python Dependencies:**
+   - Run `uv pip install --python <PY_BIN> -r requirements-local.txt` (or `pip install -r requirements-local.txt`).
+3. **Verify Kokoro Model Weights:**
+   - Check `kokoro/`, `../standalone_tts/kokoro/`, and `%USERPROFILE%\.faceless-shorts\kokoro\` for `kokoro-v1.0.onnx` and `voices-v1.0.bin`.
+   - If missing, download them into `kokoro/` from the `kokoro-onnx` v1.0 release (`kokoro-v1.0.onnx` and `voices-v1.0.bin`).
+4. **Install Skills Pack:**
+   - Run `install_skills.bat` to copy `youtube-scriptwriting`, `script-to-qwen-tts`, and `hybrid-tts` into `%USERPROFILE%\.gemini\config\skills\`.
+5. **Verify Installation:**
+   - Run `run.bat --list-voices` (must exit 0).
+   - Run `run.bat --engine kokoro --voice am_michael --text "Setup test." --output "_setup_test.wav"` and verify `_setup_test.wav` is created, then delete `_setup_test.wav`.
+   - Run `clean.bat --help` (must exit 0).
+6. **Hand Off Colab Step to User:**
+   - Tell the user to open `colab_tts.ipynb` in Google Colab (T4 GPU), upload `colab_server.py` + `voice_sample.m4a`, and paste back the `https://....loca.lt` URL so the agent can run `set_colab_url.bat <url>` and test cloned voice synthesis.
+
+---
+
 ## Directory Structure
 
 ```text
