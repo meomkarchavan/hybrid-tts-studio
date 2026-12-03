@@ -39,6 +39,14 @@ Run once to install `youtube-scriptwriting`, `script-to-qwen-tts`, and `hybrid-t
 install_skills.bat
 ```
 
+### How to Use the 3-Skill Workflow
+1. **Step 1 — Write the Script (`youtube-scriptwriting`):**
+   Use the `youtube-scriptwriting` skill to turn your raw topic/notes into a retention-optimized YouTube script (and optionally add basic `[emotion]` tags per paragraph).
+2. **Step 2 — Convert to TTS Blocks (`script-to-qwen-tts`):**
+   Pass that script to the `script-to-qwen-tts` skill to normalize numbers/acronyms and export structured `=== s001 | pause after: 800 ms ===` blocks with `EMOTION:`, `INSTRUCT:`, and per-block pause timings.
+3. **Step 3 — Generate Voiceover (`hybrid-tts`):**
+   Save the exported blocks to a `.txt` file (e.g. `script_blocks.txt`) and run `run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"` (or ask Antigravity using the `hybrid-tts` skill).
+
 ### 2. Start the Colab GPU Server (for Cloned Voice)
 1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
 2. Run the install cell, then upload `colab_server.py` and your reference `voice_sample.m4a`.
