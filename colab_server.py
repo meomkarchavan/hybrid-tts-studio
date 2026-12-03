@@ -225,7 +225,8 @@ def generate(req: CloneRequest):
 
         final_pieces.append(outro_silence)
         full_audio = np.concatenate(final_pieces)
-        full_audio = full_audio / (np.abs(full_audio).max() + 1e-9) * 0.95
+        if len(audio_chunks) > 1:
+            full_audio = full_audio / (np.abs(full_audio).max() + 1e-9) * 0.95
 
         buf = io.BytesIO()
         sf.write(buf, full_audio, sample_rate, format="WAV")

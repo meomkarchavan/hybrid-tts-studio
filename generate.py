@@ -215,6 +215,63 @@ def strip_all_emotion_tags(text: str) -> str:
     return re.sub(r"\[[a-zA-Z0-9\s,_\-'\"]+\]\s*", "", text).strip()
 
 
+def _stitch_and_save(
+    audio_chunks: list[np.ndarray],
+    line_gaps: list[float],
+    final_texts: list[str],
+    sample_rate: int,
+    output_path: Path,
+    voice: str,
+    lead_seconds: float = 0.35,
+    outro_seconds: float = 0.6,
+    lines_json_path: Path | None = None,
+) -> tuple[float, int]:
+    """Stitch audio chunks with silence gaps, normalize, and write WAV + optional lines.json."""
+    if not audio_chunks:
+        raise SystemExit("Error: No audio was generated.")
+
+    lead_silence = np.zeros(int(lead_seconds * sample_rate), dtype=np.float32)
+    outro_silence = np.zeros(int(outro_seconds * sample_rate), dtype=np.float32)
+    final_pieces = [lead_silence]
+    current_time = lead_seconds
+    lines_meta = []
+
+    for i, chunk in enumerate(audio_chunks):
+        line_start = current_time
+        line_dur = len(chunk) / sample_rate
+        line_end = line_start + line_dur
+        lines_meta.append({
+            "i": i,
+            "text": final_texts[i],
+            "start": round(line_start, 3),
+            "end": round(line_end, 3),
+        })
+        final_pieces.append(chunk)
+        current_time = line_end
+        if i < len(audio_chunks) - 1:
+            pause_len = line_gaps[i]
+            final_pieces.append(np.zeros(int(pause_len * sample_rate), dtype=np.float32))
+            current_time += pause_len
+
+    final_pieces.append(outro_silence)
+    full_audio = np.concatenate(final_pieces)
+    full_audio = full_audio / (np.abs(full_audio).max() + 1e-9) * 0.95
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(output_path), full_audio, sample_rate)
+    duration = len(full_audio) / sample_rate
+
+    if lines_json_path:
+        lines_json_path.parent.mkdir(parents=True, exist_ok=True)
+        lines_json_path.write_text(
+            json.dumps({"duration": round(duration, 3), "voice": voice, "lines": lines_meta}, indent=1),
+            encoding="utf-8",
+        )
+        print(f"Lines metadata saved to: {lines_json_path}")
+
+    return duration, len(lines_meta)
+
+
 def generate_local_kokoro(
     lines: list,
     output_path: Path,
@@ -274,47 +331,17 @@ def generate_local_kokoro(
         line_gaps.append(custom_gap)
         final_texts.append(clean_text)
 
-    if not audio_chunks:
-        raise SystemExit("Error: No audio was generated.")
-
-    lead_silence = np.zeros(int(lead_seconds * sample_rate), dtype=np.float32)
-    outro_silence = np.zeros(int(outro_seconds * sample_rate), dtype=np.float32)
-    final_pieces = [lead_silence]
-    current_time = lead_seconds
-    lines_meta = []
-
-    for i, chunk in enumerate(audio_chunks):
-        line_start = current_time
-        line_dur = len(chunk) / sample_rate
-        line_end = line_start + line_dur
-        lines_meta.append({
-            "i": i,
-            "text": final_texts[i],
-            "start": round(line_start, 3),
-            "end": round(line_end, 3),
-        })
-        final_pieces.append(chunk)
-        current_time = line_end
-        if i < len(audio_chunks) - 1:
-            pause_len = line_gaps[i]
-            final_pieces.append(np.zeros(int(pause_len * sample_rate), dtype=np.float32))
-            current_time += pause_len
-
-    final_pieces.append(outro_silence)
-    full_audio = np.concatenate(final_pieces)
-    full_audio = full_audio / (np.abs(full_audio).max() + 1e-9) * 0.95
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(output_path), full_audio, sample_rate)
-    duration = len(full_audio) / sample_rate
-
-    if lines_json_path:
-        lines_json_path.parent.mkdir(parents=True, exist_ok=True)
-        lines_json_path.write_text(
-            json.dumps({"duration": round(duration, 3), "voice": voice, "lines": lines_meta}, indent=1),
-            encoding="utf-8",
-        )
-        print(f"Lines metadata saved to: {lines_json_path}")
+    duration, _ = _stitch_and_save(
+        audio_chunks=audio_chunks,
+        line_gaps=line_gaps,
+        final_texts=final_texts,
+        sample_rate=sample_rate,
+        output_path=output_path,
+        voice=voice,
+        lead_seconds=lead_seconds,
+        outro_seconds=outro_seconds,
+        lines_json_path=lines_json_path,
+    )
 
     print(f"\nSUCCESS (Local Kokoro CPU)! Audio saved to: {output_path}")
     print(f"Duration: {duration:.2f}s | Synthesis Time: {time.time() - t_start:.2f}s")
@@ -329,8 +356,8 @@ def resolve_colab_url(cli_url: str | None) -> str:
         raise SystemExit(
             "Colab server URL not configured.\n"
             "Start colab_tts.ipynb on Google Colab, then run:\n"
-            "  set_colab_url.bat https://<your-tunnel>.trycloudflare.com\n"
-            "or pass --server-url https://<your-tunnel>.trycloudflare.com"
+            "  set_colab_url.bat https://<your-tunnel>.loca.lt\n"
+            "or pass --server-url https://<your-tunnel>.loca.lt"
         )
     return url.rstrip("/")
 
@@ -360,6 +387,15 @@ def generate_remote_colab(
     outro_seconds: float = 0.6,
 ):
     """Synthesize lines on Colab CUDA with per-line disk caching and local stitching."""
+    valid_lines = []
+    for item in lines:
+        raw_text = str(item.get("text", "")) if isinstance(item, dict) else str(item)
+        if raw_text.strip():
+            valid_lines.append(item)
+    lines = valid_lines
+    if not lines:
+        raise SystemExit("Error: No audio was generated.")
+
     if cache_dir:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
@@ -478,56 +514,20 @@ def generate_remote_colab(
         line_gaps.append(custom_gap)
         final_texts.append(clean_text)
 
-    if not audio_chunks:
-        raise SystemExit("Error: No audio was generated.")
-
-    lead_silence = np.zeros(int(lead_seconds * sample_rate), dtype=np.float32)
-    outro_silence = np.zeros(int(outro_seconds * sample_rate), dtype=np.float32)
-    final_pieces = [lead_silence]
-    current_time = lead_seconds
-    all_lines_meta = []
-
-    for i, chunk in enumerate(audio_chunks):
-        line_start = current_time
-        line_dur = len(chunk) / sample_rate
-        line_end = line_start + line_dur
-        all_lines_meta.append({
-            "i": i,
-            "text": final_texts[i],
-            "start": round(line_start, 3),
-            "end": round(line_end, 3),
-        })
-        final_pieces.append(chunk)
-        current_time = line_end
-        if i < len(audio_chunks) - 1:
-            pause_len = line_gaps[i]
-            final_pieces.append(np.zeros(int(pause_len * sample_rate), dtype=np.float32))
-            current_time += pause_len
-
-    final_pieces.append(outro_silence)
-    full_audio = np.concatenate(final_pieces)
-    full_audio = full_audio / (np.abs(full_audio).max() + 1e-9) * 0.95
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(output_path), full_audio, sample_rate)
-    duration = len(full_audio) / sample_rate
-
-    if lines_json_path:
-        lines_json_path.parent.mkdir(parents=True, exist_ok=True)
-        lines_json_path.write_text(
-            json.dumps(
-                {
-                    "duration": round(duration, 3),
-                    "voice": voice,
-                    "lines": all_lines_meta,
-                },
-                indent=1,
-            ),
-            encoding="utf-8",
-        )
-        print(f"Lines metadata saved to: {lines_json_path}")
+    duration, line_count = _stitch_and_save(
+        audio_chunks=audio_chunks,
+        line_gaps=line_gaps,
+        final_texts=final_texts,
+        sample_rate=sample_rate,
+        output_path=output_path,
+        voice=voice,
+        lead_seconds=lead_seconds,
+        outro_seconds=outro_seconds,
+        lines_json_path=lines_json_path,
+    )
 
     print(f"\nSUCCESS (Colab CUDA)! Audio saved to: {output_path}")
-    print(f"Duration: {duration:.2f}s | Server Time: {total_server_time:.2f}s | Lines: {len(all_lines_meta)}")
+    print(f"Duration: {duration:.2f}s | Server Time: {total_server_time:.2f}s | Lines: {line_count}")
 
 
 def print_available_voices():

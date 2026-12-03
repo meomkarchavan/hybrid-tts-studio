@@ -84,8 +84,6 @@ def run_ffmpeg_dsp(
     filters = ["highpass=f=80"]
     if denoise_mode == "light":
         filters.append("afftdn=nf=-35:tn=1")
-    elif denoise_mode == "strong":
-        filters.extend(["anlmdn=s=0.002:p=0.002:r=0.006:m=15", "afftdn=nf=-25:tn=1"])
 
     filters.extend([
         f"equalizer=f=3500:t=q:w=1.2:g={eq_presence_db}",
