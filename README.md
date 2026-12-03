@@ -63,6 +63,25 @@ You have **two ways** to go from idea to audio:
 
 *(Note: `colab_server.py` uses `torch.float16` on T4 for ~2.4x–2.7x real-time speed and `bfloat16` on L4/A100.)*
 
+---
+
+## How to Clone Your Voice
+
+Qwen3-TTS (`x_vector_only_mode=False`) clones both your **vocal timbre** and your **speaking pace/cadence** from a single 10–15 second reference clip.
+
+### Recommended Text to Read (~12–15 seconds, natural YouTube pace)
+Read this at a relaxed, steady commentary pace (~140 WPM—don't rush):
+
+> *"Hey everyone, welcome back. Today we are taking a closer look at something most people scroll right past. Even though it affects almost every match you play. Take a second to think about it, because once you notice the pattern, it's really hard to unsee. Let's break it down."*
+
+*(This exact text is already set as `DEFAULT_REF_TEXT` in `colab_server.py`.)*
+
+### Step-by-Step Setup
+1. **Record clean audio:** Sit ~6 inches from your mic in a quiet room (no music/echo) and save as `voice_sample.m4a` (or `.wav`).
+2. **Match the transcript:** If you change any words while reading, update `DEFAULT_REF_TEXT` in `colab_server.py` (or set the `VOICE_REF_TEXT` environment variable) to match **word-for-word**.
+3. **Upload to Colab:** Upload `voice_sample.m4a` alongside `colab_server.py` in `colab_tts.ipynb` (if using `.wav`, set `VOICE_SAMPLE_PATH=/content/voice_sample.wav`).
+4. **Adjusting pace:** If generated audio sounds too fast or too slow, re-record `voice_sample.m4a` at the exact speed you want—the model mirrors the reference clip's tempo.
+
 ### 3. Generate Audio
 
 #### Structured Block Format (`script-to-qwen-tts` output)
