@@ -36,7 +36,7 @@ PRESETS = {
         "gate_attenuation": 0.08,
     },
     "broadcast": {
-        "denoise_nf": -18,
+        "denoise_nf": -20,
         "anlmdn_s": 0.004,
         "eq_presence_db": 3.2,
         "max_pause": 0.55,
