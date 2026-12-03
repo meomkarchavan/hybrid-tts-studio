@@ -84,18 +84,26 @@ Read this at a relaxed, steady commentary pace (~140 WPM—don't rush):
 
 ### 3. Generate Audio
 
-#### Structured Block Format (`script-to-qwen-tts` output)
-`generate.py` auto-detects `=== s001 | pause after: 800 ms ===` blocks:
-```cmd
-run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"
-```
+#### Supported Script Formats (Auto-Detected)
+`generate.py` supports all 3 `.txt` formats with `--file` (plus `script.json` with `--script`), and works on both Colab `clone` and local `kokoro`:
 
-#### Standard `.txt` Script (Natural Paragraph Flow)
-```cmd
-run.bat --file "script.txt" --output "narration.wav" --lines-json "lines.json"
-```
-- Keeps multi-sentence paragraphs together (`--split paragraph` default, up to 350 chars) for natural prosody.
-- Supports `[emotion]` tags at paragraph start and standalone `[pause 0.8]` or `[beat]` (`0.6s`) lines.
+1. **Structured Block Script (`=== s001 | pause after: 800 ms ===`):**  
+   Auto-detected when `=== ... ===` headers are present. Skips any `SETTINGS` preamble, reads `EMOTION:`, `INSTRUCT:`, multi-line `TEXT:`, and uses each block's exact `pause after` timing.
+   ```cmd
+   run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"
+   ```
+2. **Tagged Script (`[emotion]` tags + `[pause 0.8]` / `[beat]`):**  
+   Extracts leading `[tag]` per paragraph as `instruct` for Colab (and strips it cleanly for Kokoro so tags are never spoken aloud). Standalone `[pause 0.8]` or `[beat]` (`0.6s`) lines set custom pauses between paragraphs.
+   ```cmd
+   run.bat --file "tagged_script.txt" --output "narration.wav" --lines-json "lines.json"
+   ```
+3. **Normal Plain Script (plain `.txt` or `--text "..."`):**  
+   Synthesizes paragraph-by-paragraph (`--split paragraph` default, up to 350 chars) for natural flow, using `--gap` (`0.12s` / `0.10s`) inside long split paragraphs and `--para-gap` (`0.45s`) between paragraphs. Pass `--split sentence` for line-by-line or `--no-split` for one block.
+   ```cmd
+   run.bat --file "plain_script.txt" --output "narration.wav" --lines-json "lines.json"
+   ```
+4. **`script.json` (`--script`):**  
+   Reads `lines` (`text`, `emotion`/`instruct`, `gap`) and optional top-level `voice`, and auto-writes `lines.json`.
 
 #### Built-in Voices (Local CPU — No Colab Needed)
 ```cmd
