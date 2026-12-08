@@ -29,6 +29,23 @@ A standalone, self-contained voiceover & script-to-audio studio repo with bundle
    ```
 
 ### 2. Cloned Voice Setup (Google Colab T4 GPU)
+
+#### Option A — Automated One-Click Launcher (`google-colab-cli` via WSL2, Recommended)
+1. **One-time WSL2 setup** (inside Ubuntu WSL2, since `google-colab-cli` only supports Linux/macOS):
+   ```bash
+   uv tool install --with keyrings.alt google-colab-cli
+   ```
+2. **Configure voice sample (optional):** Copy `.env.example` to `.env` and set `VOICE_SAMPLE_PATH` (or let `start_colab.bat` prompt you and save it to `.env` automatically).
+3. **Launch:** Double-click `start_colab.bat` (or run `start_colab.bat L4` for L4 GPU).
+   - On first run, complete the Google OAuth sign-in URL printed in the terminal.
+   - It creates/reuses the `hybrid-tts` Colab GPU session, installs dependencies, uploads `colab_server.py` + your voice sample, starts the server + `localtunnel`, and **automatically saves the URL to `.colab_url`**.
+4. **Generate:** Keep that window open and run:
+   ```cmd
+   run.bat --text "[thoughtful] Testing my cloned voice." --output "clone_test.wav"
+   ```
+5. **Stop when done:** Double-click `stop_colab.bat` to shut down the Colab VM.
+
+#### Option B — Manual Notebook (`colab_tts.ipynb`)
 1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
 2. Run the install cell, then upload `colab_server.py` and your `voice_sample.m4a`.
 3. Run the server + tunnel cell and copy the printed `https://....loca.lt` URL.
@@ -69,7 +86,12 @@ If you ask an AI coding agent (Antigravity, Claude Code, Cursor, etc.) to *"Set 
 hybrid-tts-studio/
 ├── generate.py                # Hybrid CLI (Local Kokoro CPU + Remote Colab CUDA + chunk cache)
 ├── colab_server.py            # FastAPI Qwen3-TTS CUDA server for Google Colab
-├── colab_tts.ipynb            # Ready-to-run Google Colab T4 GPU notebook (localtunnel)
+├── colab_launch_remote.py     # Remote runner executed on Colab via `colab exec`
+├── colab_tts.ipynb            # Manual Google Colab T4 GPU notebook (fallback)
+├── start_colab.bat            # One-click Colab GPU launcher (via WSL2 + google-colab-cli)
+├── start_colab.sh             # WSL2 automation script (provisions, uploads, sets .colab_url)
+├── stop_colab.bat             # Stops the active `hybrid-tts` Colab session
+├── .env.example               # Template for VOICE_SAMPLE_PATH, VOICE_REF_TEXT, COLAB_GPU
 ├── run.bat                    # Windows runner (uses D:\code\shorts\dml_env\Scripts\python.exe)
 ├── clean_audio.py             # Optional post-process cleaner (DSP denoise, clarity EQ, pause trim)
 ├── clean.bat                  # Standalone audio cleaner wrapper
@@ -107,13 +129,8 @@ You have **two ways** to go from idea to audio:
   2. Review/edit the blocks as needed, then run `run.bat --file "script_blocks.txt" --output "narration.wav" --lines-json "lines.json"`.
 
 ### 2. Start the Colab GPU Server (for Cloned Voice)
-1. Open `colab_tts.ipynb` in Google Colab (`Runtime -> Change runtime type -> T4 GPU`).
-2. Run the install cell, then upload `colab_server.py` and your reference `voice_sample.m4a`.
-3. Run the server + tunnel cell and copy the printed `https://....loca.lt` URL.
-4. Save the URL once on Windows:
-   ```cmd
-   set_colab_url.bat https://<your-tunnel>.loca.lt
-   ```
+- **Automated (Recommended):** Double-click `start_colab.bat` (uses `.env` for `VOICE_SAMPLE_PATH` and automatically writes `.colab_url`). Double-click `stop_colab.bat` when finished.
+- **Manual fallback:** Open `colab_tts.ipynb` in Google Colab (T4 GPU), upload `colab_server.py` + `voice_sample.m4a`, run the server + tunnel cell, then run `set_colab_url.bat https://<your-tunnel>.loca.lt`.
 
 *(Note: `colab_server.py` uses `torch.float16` on T4 for ~2.4x–2.7x real-time speed and `bfloat16` on L4/A100.)*
 

@@ -13,6 +13,7 @@ lines.json
 
 # Runtime state & caches
 .colab_url
+.env
 .tts_cache/
 
 # Model weights (large binaries)
